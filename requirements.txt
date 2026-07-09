@@ -1,0 +1,11 @@
+streamlit>=1.36
+requests>=2.31
+beautifulsoup4>=4.12
+lxml>=5.2
+pyyaml>=6.0
+chardet>=5.2
+python-docx>=1.1
+# 可选：公安部(mps.gov.cn)部署了 Cloudflare 反爬 JS 质询，纯 requests 会被拦截。
+# 若需抓取 MPS，请取消下一行注释并安装浏览器内核：
+#   pip install playwright && playwright install chromium
+# playwright>=1.40

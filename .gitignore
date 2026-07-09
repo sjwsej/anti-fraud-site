@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+
+# 运行时生成 / 废弃文件
+data/exports/
+data/my_progress.json
+*.log
+.streamlit/secrets.toml
+
+# 操作系统
+.DS_Store
+Thumbs.db

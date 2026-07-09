@@ -1,0 +1,75 @@
+# 多源爬虫配置（配置驱动，新增源无需改代码）
+# 重要：政府站点路径会随改版变化，请定期打开 list_url 核对可用性。
+# keywords：仅保留标题命中关键词的资讯，降低噪声（警方提示含交规等无关内容）。
+# url_pattern：列表页中"文章详情链接"的正则，用于从列表抽取真实文章。
+# content_selectors：详情页正文候选 CSS 选择器，按顺序尝试，都不命中则兜底取正文最长 div。
+
+sources:
+  # ───────────────────────────────────────────────────────────────────────
+  # 数据源说明（2026-07-10 修正）
+  # 原「公安部 mps.gov.cn」部署 Cloudflare JS 质询，纯 requests 返回 521 无法抓取；
+  # 原「最高检 网上发布厅 wsfbt」是综合案例库（环境/毒品/文物/知识产权/白皮书），
+  #   并非电诈案情，抽题会跑题甚至答错。两者均已弃用。
+  # 现改用「可直连的权威反诈案例文章」：新华网 / 央视网 / 最高检电诈典型案例(dxal)，
+  #   均为真实诈骗案情、稳定可达、内容即题目素材，天然切题且不重复。
+  # 新增源只需在下方加一项（支持 list_url 列表页 或 article_urls 直连文章列表）。
+  # ───────────────────────────────────────────────────────────────────────
+
+  # 主数据源：直连一批已验证可达的真实反诈案例文章（覆盖刷单/冒充客服/虚假投资/
+  # 杀猪盘/冒充公检法/网络游戏虚假交易/电诈综合等主流类型）。
+  - key: fraud_cases
+    name: 权威反诈案例
+    label: 新华网·央视网·最高检 反诈真实案例
+    # 直连文章模式：下面每条都是可直连的反诈案例详情页（已实测 HTTP 200 且含诈骗案情）
+    article_urls:
+      - https://www.news.cn/legal/20260618/bc03d8cda3894889a4d64a0ee05bff33/c.html   # 公安部公布5起电诈典型案例
+      - https://www.spp.gov.cn/xwfbh/dxal/202310/t20231024_631661.shtml              # 最高检·防范金融投资诈骗典型案例
+      - https://www.news.cn/20260410/5e0ced2b95cf4042b7ec554a0c5b35f1/c.html        # 警惕“扮大师”“装恋人”两类虚假理财诈骗
+      - http://jjckb.xinhuanet.com/20260616/72b89549dcb344cb8059c37f521172f2/c.html # 新型婚恋“杀猪盘”
+      - https://news.cctv.com/2024/09/27/ARTII2VoKYunTBwTugx32VDG240927.shtml       # 冒充客服退款诈骗
+      - https://news.cctv.com/2025/09/22/ARTIEjEYL8BDNWVzQPGmtTya250922.shtml       # 虚假投资诈骗4大套路
+      - https://news.cctv.cn/2026/02/02/ARTICle27Rmek2zLHH9yNHr0260202.shtml        # 虚假婚恋交友App
+      - https://news.cctv.com/2023/03/16/ARTINEE1qRBa5guGYIBTdUTl230316.shtml       # 刷单返利被骗案+套路拆解
+      - https://www.news.cn/legal/20241022/deebf57a5e6d43498a5ce94b35a6ff7a/c.html  # 留学生遭遇冒充公检法诈骗
+      - https://www.news.cn/politics/2023-01/26/c_1129313269.htm                    # 以案说法·冒充公检法诈骗
+      - https://news.cctv.com/2026/03/15/ARTIsoFM8EHsoXgZTZ0Lb8nJ260315.shtml       # 网络游戏产品虚假交易诈骗
+      - https://news.cctv.cn/2025/06/18/ARTI1QCAK9KvLZawXNOTzv6h250618.shtml        # 2025版防范电信网络诈骗宣传手册（综合10类）
+    content_selectors: ['div.content', 'div.article', 'div#content', 'div.text', 'div.TRS_Editor', 'div.v_news_content', 'div.pages_content', 'div#fontzoom']
+    source_type: case
+    enabled: true
+
+  # 辅助实时源：新华网法治频道（滚动更新，含新发反诈案例；按关键词过滤保留反诈内容）。
+  # 该页为滚动首页，当日无反诈案例时可能为空，属正常；有新案例时自动入库。
+  - key: xinhua_legal
+    name: 新华网·法治
+    label: 新华网·法治频道（反诈案例）
+    list_url: https://www.news.cn/legal/
+    url_pattern: 'news\.cn/legal/.+/c\.html'
+    keywords: [诈骗, 反诈, 电信网络, 刷单, 冒充, 公检法, 洗钱, 网贷, 返利, 客服, 理赔, 杀猪盘, 缅北, 虚假投资, 荐股, 征信, 安全账户, 断卡, 帮信]
+    require_keywords: true
+    content_selectors: ['div.content', 'div.article', 'div#content', 'div.text', 'div.TRS_Editor', 'div.v_news_content']
+    source_type: case
+    enabled: true
+
+# 爬虫全局约束（合规限速）
+crawler:
+  request_interval: 3.0     # 同域两次请求最小间隔(秒)，不低于 3 秒
+  max_pages_per_source: 3   # 单轮每源最多翻页数
+  max_items_per_source: 15  # 单轮每源最多新抓条数（请求预算：列表+详情合计需 < 100/天）
+  request_timeout: 10       # 超时(秒)，超时跳过不重试
+  max_errors_before_pause: 3
+  pause_seconds_after_errors: 3600  # 连续异常后暂停(秒)=1小时
+  respect_robots: true
+
+# 题库生成（确定性抽取，不使用任何 AI / 大模型）
+quiz:
+  questions_short: [2, 3]   # 短提示类（警方提示等）题量区间
+  questions_case: [3, 5]    # 案例类（最高检典型案例等）题量区间
+
+# 后台定时调度（自动抓取 + 自动出题，无手动按钮）
+scheduler:
+  enabled: true              # 关闭则完全停止自动抓取
+  interval_hours: 6          # 每隔多少小时增量抓取一次（已缩短为 6 小时）
+  seed_if_empty: true        # 库为空时启动时自动抓一轮填满（关键：避免他人打开是空的）
+  auto_generate_questions: true  # 抓取后自动为新资讯生成题库（保持答题页有内容）
+
